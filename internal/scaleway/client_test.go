@@ -159,7 +159,7 @@ func TestNewClientErrors(t *testing.T) {
 		{"no organization", ClientConfig{}, map[string]string{"SCW_ACCESS_KEY": fakeAccessKey, "SCW_SECRET_KEY": fakeSecretKey}, "", "no organization ID"},
 		{"missing secret file", ClientConfig{SecretKeyFile: "/nonexistent/secret"}, nil, "", "reading secret key file"},
 		{"empty secret file", ClientConfig{SecretKeyFile: emptyFile}, nil, "", "is empty"},
-		{"invalid secret is redacted", ClientConfig{SecretKeyFile: badSecretFile}, map[string]string{"SCW_ACCESS_KEY": fakeAccessKey, "SCW_DEFAULT_ORGANIZATION_ID": fakeOrgID}, "", "[REDACTED]"},
+		{"invalid secret", ClientConfig{SecretKeyFile: badSecretFile}, map[string]string{"SCW_ACCESS_KEY": fakeAccessKey, "SCW_DEFAULT_ORGANIZATION_ID": fakeOrgID}, "", "invalid secret key format"},
 		{"invalid access key", ClientConfig{}, map[string]string{"SCW_ACCESS_KEY": "nope", "SCW_SECRET_KEY": fakeSecretKey, "SCW_DEFAULT_ORGANIZATION_ID": fakeOrgID}, "", "invalid access key format"},
 		{"profile without config file", ClientConfig{Profile: "billing"}, nil, "", "no configuration file found"},
 		{"unknown profile", ClientConfig{Profile: "nope"}, nil, "access_key: " + fakeAccessKey, "loading profile \"nope\""},
@@ -188,6 +188,28 @@ func TestNewClientErrors(t *testing.T) {
 				if strings.Contains(err.Error(), secret) {
 					t.Errorf("NewClient() error leaks a secret: %q", err)
 				}
+			}
+		})
+	}
+}
+
+// The SDK stopped quoting the secret key in v1.44, so NewClient no longer
+// exercises redact with every SDK version.
+func TestRedact(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name, message, secret, want string
+	}{
+		{"secret quoted twice", "bad key 's3cret' (s3cret)", "s3cret", "bad key '[REDACTED]' ([REDACTED])"},
+		{"secret absent", "bad key format", "s3cret", "bad key format"},
+		{"empty secret", "bad key format", "", "bad key format"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if got := redact(tt.message, tt.secret); got != tt.want {
+				t.Errorf("redact() = %q, want %q", got, tt.want)
 			}
 		})
 	}

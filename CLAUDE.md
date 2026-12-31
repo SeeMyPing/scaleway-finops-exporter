@@ -65,7 +65,7 @@ deploy/                        Kubernetes manifests, alert rules and their tests
 - `scw.WithAllPages()` drops every non-list response field (`updated_at`,
   `total_discount_untaxed_value`), and does not support page tokens (FinOps).
   Adapters walk pages manually (ADR 0005).
-- `scw.NewClient` validation errors quote the secret key: redact them.
+- `scw.NewClient` validation errors quote the secret key up to v1.43: redact them.
 - `ListTaxes` is organization-wide (no project, no category). `Charge` has
   no category nor product (join with `scaleway_billing_sku_info` in PromQL).
 - Footprint values are `float32` in kgCO2e and m³; convert with
@@ -83,7 +83,7 @@ make ci           # everything the CI runs, except the image build and scan
 
 Run `make lint test-race` before every commit.
 
-- Go version: `go.mod` (`go 1.26.0`, `toolchain go1.26.8`). The Docker build
+- Go version: `go.mod` (`go 1.26.0`, `toolchain go1.26.12`). The Docker build
   uses `GOTOOLCHAIN=local`, so bump the base image with the toolchain.
 - `govet` `shadow` is disabled on purpose (it flags `if err := ...`).
 - Actions are pinned by commit SHA with a version comment; resolve new SHAs
